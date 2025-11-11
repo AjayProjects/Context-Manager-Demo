@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ReactFlowProvider } from 'reactflow';
 import 'reactflow/dist/style.css';
 import LeftPane from './LeftPane';
 import EditorPane from './EditorPane';
 import PropertiesPane from './PropertiesPane';
 import { GraphContext } from '../context/GraphContext';
-import { DEFAULT_PROJECT_TYPES, convertToYaml } from '../utils/graph';
+import { convertToYaml } from '../utils/graph';
 import { useEdgesState, useNodesState } from 'reactflow';
+import { loadConfig, saveConfig, exportConfig } from '../utils/config';
 
 function ExportPreviewModal({ type, content, onClose, onDownload }) {
   return (
@@ -23,15 +24,15 @@ function ExportPreviewModal({ type, content, onClose, onDownload }) {
   );
 }
 
-function ProjectTypeSelector({ projectType, setProjectType, setNodeTypes, showToast }) {
+function ProjectTypeSelector({ projectType, setProjectType, setNodeTypes, showToast, projectTypesMap }) {
   const handleProjectChange = (e) => {
     const selected = e.target.value;
     setProjectType(selected);
-    setNodeTypes([...(DEFAULT_PROJECT_TYPES[selected] || [])]);
+    setNodeTypes([...(projectTypesMap[selected] || [])]);
     showToast(`Project type changed to ${selected}`, 'success');
   };
 
-  const keys = useMemo(() => Object.keys(DEFAULT_PROJECT_TYPES), []);
+  const keys = useMemo(() => Object.keys(projectTypesMap || {}), [projectTypesMap]);
 
   return (
     <div className="flex items-center space-x-2">
@@ -51,9 +52,23 @@ export default function MainWindow() {
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [selectedNode, setSelectedNode] = useState(null);
   const [reactFlowInstance, setReactFlowInstance] = useState(null);
-  const [nodeTypes, setNodeTypes] = useState(DEFAULT_PROJECT_TYPES['IT Systems']);
+  const [nodeTypes, setNodeTypes] = useState([]);
   const [toast, setToast] = useState(null);
   const [previewModal, setPreviewModal] = useState(null);
+  const [config, setConfig] = useState({ projectTypes: {} });
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const cfg = await loadConfig();
+      if (!mounted) return;
+      setConfig(cfg);
+      const firstKey = Object.keys(cfg.projectTypes || {})[0] || 'IT Systems';
+      setProjectType(firstKey);
+      setNodeTypes([...(cfg.projectTypes[firstKey] || [])]);
+    })();
+    return () => { mounted = false; };
+  }, []);
 
   const showToast = (message, type = 'info') => {
     setToast({ message, type });
@@ -160,6 +175,10 @@ export default function MainWindow() {
     nodeTypes,
     setNodeTypes,
     showToast,
+    config,
+    setConfig,
+    projectType,
+    saveConfigFn: saveConfig,
   };
 
   return (
@@ -187,11 +206,13 @@ export default function MainWindow() {
                 setProjectType={setProjectType}
                 setNodeTypes={setNodeTypes}
                 showToast={showToast}
+                projectTypesMap={config.projectTypes}
               />
               <div className="space-x-2">
                 <button onClick={exportFlatJSON} className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">Export JSON</button>
                 <button onClick={exportHierJSON} className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">Export Hierarchical JSON</button>
                 <button onClick={exportYAML} className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">Export YAML</button>
+                <button onClick={() => exportConfig(config)} className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">Export Config</button>
                 <button onClick={runDevChecks} className="px-3 py-1 text-sm bg-gray-200 rounded hover:bg-gray-300">Run Checks</button>
               </div>
             </div>
@@ -207,4 +228,3 @@ export default function MainWindow() {
     </ReactFlowProvider>
   );
 }
-

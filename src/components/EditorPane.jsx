@@ -1,18 +1,25 @@
 import React, { useCallback, useMemo } from 'react';
 import ReactFlow, { addEdge, Background, Controls, MiniMap, Handle, Position } from 'reactflow';
-import 'reactflow/dist/style.css';
 import { useGraphContext } from '../context/GraphContext';
 
 function CustomNode({ data }) {
+  // Ensure a perfect square before applying the diamond clip-path so all sides are equal
+  const isDiamond = data.shape === 'diamond';
   const style = {
     background: data.color,
     color: '#fff',
-    padding: 10,
+    padding: isDiamond ? 8 : 10,
+    width: isDiamond ? 110 : undefined,
+    height: isDiamond ? 110 : undefined,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: data.shape === 'circle' ? '50%' : data.shape === 'ellipse' ? '50% / 30%' : '4px',
-    clipPath: data.shape === 'diamond' ? 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)' : 'none',
+    clipPath: isDiamond ? 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)' : 'none',
     textAlign: 'center',
-    minWidth: 80,
+    minWidth: isDiamond ? undefined : 80,
     userSelect: 'none',
+    wordBreak: 'break-word',
   };
   return (
     <div style={style}>
@@ -90,4 +97,3 @@ export default function EditorPane() {
     </div>
   );
 }
-

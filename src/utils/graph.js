@@ -1,36 +1,15 @@
-// Project types and graph utilities
+// Graph utilities that take project type config externally
 
-export const DEFAULT_PROJECT_TYPES = {
-  'IT Systems': [
-    { name: 'Service', color: '#60a5fa', shape: 'rectangle' },
-    { name: 'API', color: '#34d399', shape: 'circle' },
-    { name: 'Database', color: '#fbbf24', shape: 'diamond' },
-    { name: 'Team', color: '#f87171', shape: 'ellipse' },
-  ],
-  'Healthcare Systems': [
-    { name: 'EHR', color: '#6366f1', shape: 'rectangle' },
-    { name: 'HL7 Interface', color: '#34d399', shape: 'ellipse' },
-    { name: 'FHIR API', color: '#fbbf24', shape: 'diamond' },
-    { name: 'Compliance', color: '#f87171', shape: 'circle' },
-  ],
-  'Medical Supplies': [
-    { name: 'Inventory', color: '#60a5fa', shape: 'rectangle' },
-    { name: 'Shipment', color: '#34d399', shape: 'diamond' },
-    { name: 'Customer', color: '#fbbf24', shape: 'ellipse' },
-    { name: 'Insurance', color: '#f87171', shape: 'circle' },
-  ],
-};
-
-export function getDefaultMetaForType(typeName) {
+export function getDefaultMetaForType(typeName, projectTypes) {
   if (!typeName) return { color: '#94a3b8', shape: 'rectangle' };
-  for (const group of Object.values(DEFAULT_PROJECT_TYPES)) {
+  for (const group of Object.values(projectTypes || {})) {
     const found = group.find((t) => t.name === typeName);
     if (found) return { color: found.color, shape: found.shape };
   }
   return { color: '#94a3b8', shape: 'rectangle' };
 }
 
-export function hierarchyToGraph(hRoots) {
+export function hierarchyToGraph(hRoots, projectTypes) {
   const nodes = [];
   const edges = [];
   const depthCounts = new Map();
@@ -41,7 +20,7 @@ export function hierarchyToGraph(hRoots) {
 
     const id = n.id || `${n.nodeType || 'node'}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
-    const meta = getDefaultMetaForType(n.nodeType || n.data?.nodeType);
+    const meta = getDefaultMetaForType(n.nodeType || n.data?.nodeType, projectTypes);
     const label = n.label || n.data?.label || (n.nodeType || 'Node');
     const description = n.description ?? n.data?.description ?? '';
     const notes = n.notes ?? n.data?.notes ?? '';
@@ -76,4 +55,3 @@ export function convertToYaml(obj, indent = 0) {
   }
   return String(obj);
 }
-
