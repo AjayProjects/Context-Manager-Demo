@@ -1,32 +1,45 @@
 import React, { useCallback, useMemo } from 'react';
-import ReactFlow, { addEdge, Background, Controls, MiniMap, Handle, Position } from 'reactflow';
+import ReactFlow, { addEdge, Background, Controls, MiniMap, Handle, Position, NodeResizer } from 'reactflow';
 import { useGraphContext } from '../context/GraphContext';
 
-function CustomNode({ data }) {
-  // Ensure a perfect square before applying the diamond clip-path so all sides are equal
+function CustomNode({ data, selected }) {
   const isDiamond = data.shape === 'diamond';
+  const lockAspect = isDiamond || data.shape === 'circle';
+
   const style = {
     background: data.color,
     color: '#fff',
     padding: isDiamond ? 8 : 10,
-    width: isDiamond ? 110 : undefined,
-    height: isDiamond ? 110 : undefined,
+    width: '100%',
+    height: '100%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: data.shape === 'circle' ? '50%' : data.shape === 'ellipse' ? '50% / 30%' : '4px',
     clipPath: isDiamond ? 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)' : 'none',
     textAlign: 'center',
-    minWidth: isDiamond ? undefined : 80,
+    minWidth: isDiamond ? 110 : 80,
+    minHeight: isDiamond ? 110 : 60,
     userSelect: 'none',
     wordBreak: 'break-word',
   };
+
   return (
-    <div style={style}>
-      {data.label}
-      <Handle type="target" position={Position.Top} />
-      <Handle type="source" position={Position.Bottom} />
-    </div>
+    <>
+      <NodeResizer
+        color="#ffffff"
+        isVisible={selected}
+        minWidth={isDiamond ? 110 : 100}
+        minHeight={isDiamond ? 110 : 60}
+        keepAspectRatio={lockAspect}
+        handleStyle={{ width: 8, height: 8, borderRadius: 2 }}
+      />
+      <div style={style}>
+        {data.label}
+        <Handle type="target" position={Position.Top} />
+        <Handle type="source" position={Position.Bottom} />
+      </div>
+    </>
   );
 }
 

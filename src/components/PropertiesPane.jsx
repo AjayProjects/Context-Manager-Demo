@@ -2,10 +2,13 @@ import React from 'react';
 import { useGraphContext } from '../context/GraphContext';
 
 export default function PropertiesPane() {
-  const { selectedNode, setNodes } = useGraphContext();
+  const { selectedNode, setNodes, setSelectedNode } = useGraphContext();
 
   const updateNodeData = (id, updates) => {
     setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...updates } } : n)));
+    setSelectedNode((node) =>
+      node && node.id === id ? { ...node, data: { ...node.data, ...updates } } : node
+    );
   };
 
   const deleteNode = (id) => {
@@ -48,4 +51,3 @@ export default function PropertiesPane() {
     </div>
   );
 }
-
